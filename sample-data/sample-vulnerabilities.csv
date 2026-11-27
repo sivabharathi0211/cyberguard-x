@@ -1,0 +1,4 @@
+title,cve_id,ip_or_hostname,cvss_score,severity,description,remediation_recommendation,detection_date
+Apache HTTP Server Path Traversal,CVE-2021-41773,10.10.20.11,7.5,High,Path normalization flaw in Apache HTTP Server 2.4.49.,Upgrade Apache HTTP Server to 2.4.51 or later.,2026-11-20
+Outdated TLS 1.1 Protocol Enabled,,192.168.50.25,4.8,Medium,Deprecated TLS 1.1 handshake supported on portal listener.,Disable TLS 1.0/1.1 and enforce TLS 1.2+.,2026-11-21
+Custom Legacy Service Banner Exposure,,172.16.40.14,,Low,Non-CVSS informational configuration review item.,Restrict diagnostic banner output to localhost.,2026-11-22

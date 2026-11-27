@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap" args="nmap -sT -Pn --top-ports 20 -oX sample-nmap-scan.xml 10.10.20.0/24">
+  <host>
+    <status state="up" />
+    <address addr="10.10.20.55" addrtype="ipv4" />
+    <hostnames>
+      <hostname name="lab-siem-collector.local" type="PTR" />
+    </hostnames>
+    <os>
+      <osmatch name="Ubuntu 24.04 Linux" />
+    </os>
+    <ports>
+      <port protocol="tcp" portid="22">
+        <state state="open" />
+        <service name="ssh" product="OpenSSH" version="9.6p1" />
+      </port>
+      <port protocol="tcp" portid="9200">
+        <state state="open" />
+        <service name="http" product="OpenSearch" version="2.14" />
+      </port>
+    </ports>
+  </host>
+</nmaprun>

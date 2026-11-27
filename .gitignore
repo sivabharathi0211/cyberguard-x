@@ -1,0 +1,30 @@
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment & Secrets
+.env
+backend/.env
+frontend/.env
+
+# Backend binaries & database
+backend/server
+backend/server.exe
+backend/cyberguard-x.exe
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/reports_out/*
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+
+# Logs
+*.log

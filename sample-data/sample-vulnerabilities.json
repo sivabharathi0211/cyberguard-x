@@ -1,0 +1,22 @@
+{
+  "vulnerabilities": [
+    {
+      "title": "Redis Unauthenticated Access on Lab Cache Node",
+      "cve_id": "CVE-2022-24834",
+      "ip_or_hostname": "10.10.20.42",
+      "cvss_score": 8.8,
+      "description": "Lab Redis instance accepts commands without AUTH password inside isolated test VLAN.",
+      "remediation_recommendation": "Enable requirepass/ACL rules and bind Redis exclusively to internal loopback or TLS tunnel.",
+      "detection_date": "2026-11-24"
+    },
+    {
+      "title": "Sudo Heap-Based Buffer Overflow (Baron Samedit)",
+      "cve_id": "CVE-2021-3156",
+      "ip_or_hostname": "10.10.20.11",
+      "cvss_score": 7.8,
+      "description": "Local privilege escalation flaw in unpatched sudo versions.",
+      "remediation_recommendation": "Update sudo package to vendor-patched version >= 1.9.5p2.",
+      "detection_date": "2026-11-24"
+    }
+  ]
+}

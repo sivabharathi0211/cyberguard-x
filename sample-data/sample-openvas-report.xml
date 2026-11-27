@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report id="openvas-demo-2026">
+  <results>
+    <result>
+      <name>OpenSSL X.509 Certificate Verification Bypass</name>
+      <host>10.10.20.11</host>
+      <threat>Critical</threat>
+      <severity>9.1</severity>
+      <description>Improper certificate chain validation allows spoofed intermediate verification under specific lab test cases.</description>
+      <nvt>
+        <name>OpenSSL X.509 Certificate Verification Bypass</name>
+        <cvss_base>9.1</cvss_base>
+        <cve>CVE-2023-0286</cve>
+        <solution>Upgrade OpenSSL packages to patched maintenance release.</solution>
+      </nvt>
+    </result>
+    <result>
+      <name>SSH Weak Diffie-Hellman Key Exchange</name>
+      <host>10.0.0.1</host>
+      <threat>Medium</threat>
+      <severity>5.3</severity>
+      <description>SSH server supports weak diffie-hellman-group1-sha1 key exchange algorithm.</description>
+      <nvt>
+        <name>SSH Weak Diffie-Hellman Key Exchange</name>
+        <cvss_base>5.3</cvss_base>
+        <cve>NOCVE</cve>
+        <solution>Remove legacy diffie-hellman-group1-sha1 from sshd_config KexAlgorithms.</solution>
+      </nvt>
+    </result>
+  </results>
+</report>

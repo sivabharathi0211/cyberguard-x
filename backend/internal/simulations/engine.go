@@ -1,0 +1,179 @@
+package simulations
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"cyberguard-x/internal/models"
+	"cyberguard-x/internal/services"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+)
+
+// ScenarioDefinition describes a safe, non-destructive synthetic simulation scenario.
+type ScenarioDefinition struct {
+	Type              string `json:"type"`
+	EventType         string `json:"event_type"`
+	DefaultSeverity   string `json:"default_severity"`
+	Description       string `json:"description"`
+	ValidationPurpose string `json:"validation_purpose"`
+}
+
+// Catalog lists all permitted safe simulation scenarios.
+var Catalog = []ScenarioDefinition{
+	{
+		Type:              "Simulated port-scan event",
+		EventType:         "SIMULATED_PORT_SCAN",
+		DefaultSeverity:   "Medium",
+		Description:       "Generates a harmless synthetic network scan telemetry record without sending packets or probing ports.",
+		ValidationPurpose: "Verify SIEM/IDS reconnaissance correlation rules match test_id.",
+	},
+	{
+		Type:              "Simulated repeated failed logins",
+		EventType:         "SIMULATED_FAILED_LOGIN_BURST",
+		DefaultSeverity:   "High",
+		Description:       "Generates a harmless synthetic authentication failure burst event without attempting real logins.",
+		ValidationPurpose: "Verify brute-force threshold alerting and detection latency.",
+	},
+	{
+		Type:              "Simulated suspicious process execution",
+		EventType:         "SIMULATED_SUSPICIOUS_PROCESS",
+		DefaultSeverity:   "High",
+		Description:       "Generates a harmless synthetic endpoint process telemetry event without spawning OS processes.",
+		ValidationPurpose: "Verify EDR/HIDS process-tree detection logic.",
+	},
+	{
+		Type:              "Simulated unusual network connection",
+		EventType:         "SIMULATED_UNUSUAL_NETWORK_CONN",
+		DefaultSeverity:   "Medium",
+		Description:       "Generates a harmless synthetic outbound-beaconing telemetry record without opening sockets.",
+		ValidationPurpose: "Verify firewall/NDR anomaly alerting pipeline.",
+	},
+	{
+		Type:              "Simulated privilege escalation alert",
+		EventType:         "SIMULATED_PRIV_ESC_ALERT",
+		DefaultSeverity:   "Critical",
+		Description:       "Generates a harmless synthetic privilege-escalation audit event without altering OS permissions.",
+		ValidationPurpose: "Verify high-severity SOC escalation and ticketing triggers.",
+	},
+}
+
+// FindScenario looks up a scenario definition by type.
+func FindScenario(scenarioType string) (ScenarioDefinition, bool) {
+	for _, s := range Catalog {
+		if strings.EqualFold(strings.TrimSpace(s.Type), strings.TrimSpace(scenarioType)) {
+			return s, true
+		}
+	}
+	return ScenarioDefinition{}, false
+}
+
+// GenerateTestID creates a unique correlation test ID for a simulation exercise.
+func GenerateTestID() string {
+	short := strings.ToUpper(strings.ReplaceAll(uuid.New().String(), "-", "")[:8])
+	return fmt.Sprintf("SIM-%d-%s", time.Now().UTC().Year(), short)
+}
+
+// ValidateSafetyGuardrails ensures simulations never target public IPs or unapproved non-lab assets.
+func ValidateSafetyGuardrails(asset *models.Asset, authorisedConfirmed bool) error {
+	if asset == nil {
+		return errors.New("target asset not found")
+	}
+	if !authorisedConfirmed {
+		return errors.New("explicit authorisation confirmation by an Admin or Security Analyst is required")
+	}
+	if !asset.IsAuthorisedLab {
+		return errors.New("safety guardrail blocked execution: target asset is not marked as an authorised lab asset")
+	}
+	if services.IsPublicIPOrExternalTarget(asset.IPOrHostname) {
+		return errors.New("safety guardrail blocked execution: simulations are strictly prohibited against public IPs or external domains")
+	}
+	return nil
+}
+
+// ExecuteSafeSimulation runs non-destructive synthetic event generation for an authorised simulation record.
+func ExecuteSafeSimulation(db *gorm.DB, sim *models.Simulation, asset *models.Asset, actorUsername string) (*models.SecurityEvent, error) {
+	if err := ValidateSafetyGuardrails(asset, sim.AuthorisedConfirmed); err != nil {
+		sim.Status = "Blocked"
+		sim.ExecutionSummary = "BLOCKED BY GUARDRAIL: " + err.Error()
+		_ = db.Save(sim).Error
+		return nil, err
+	}
+
+	scenario, ok := FindScenario(sim.ScenarioType)
+	if !ok {
+		return nil, errors.New("unsupported simulation scenario type")
+	}
+
+	now := time.Now().UTC()
+	sim.Status = "Completed"
+	sim.IsSimulated = true
+	sim.ExecutedAt = &now
+	if sim.ConfirmedBy == "" {
+		sim.ConfirmedBy = actorUsername
+	}
+	sim.ExecutionSummary = fmt.Sprintf(
+		"[SIMULATED EXERCISE - NOT A REAL ATTACK] Safely generated synthetic telemetry event (%s) for authorised lab asset %s (%s). Unique correlation Test ID: %s.",
+		scenario.EventType, asset.Name, asset.IPOrHostname, sim.TestID,
+	)
+
+	if err := db.Save(sim).Error; err != nil {
+		return nil, err
+	}
+
+	payloadMap := map[string]interface{}{
+		"test_id":       sim.TestID,
+		"simulated":     true,
+		"disclaimer":    "Harmless synthetic telemetry generated by CyberGuard X for detection validation",
+		"scenario_type": scenario.Type,
+		"event_type":    scenario.EventType,
+		"asset_name":    asset.Name,
+		"asset_target":  asset.IPOrHostname,
+		"executed_by":   actorUsername,
+		"timestamp":     now.Format(time.RFC3339),
+	}
+	payloadBytes, _ := json.Marshal(payloadMap)
+
+	assetIDCopy := asset.ID
+	simIDCopy := sim.ID
+	event := &models.SecurityEvent{
+		TestID:       sim.TestID,
+		Source:       "Simulation",
+		EventType:    scenario.EventType,
+		Severity:     scenario.DefaultSeverity,
+		AssetID:      &assetIDCopy,
+		AssetLabel:   asset.IPOrHostname,
+		Message:      fmt.Sprintf("[SIMULATED] %s on authorised lab asset %s (%s)", scenario.Type, asset.Name, asset.IPOrHostname),
+		Timestamp:    now,
+		RawPayload:   string(payloadBytes),
+		SimulationID: &simIDCopy,
+	}
+	if err := db.Create(event).Error; err != nil {
+		return nil, err
+	}
+
+	// Ensure a DetectionResult record exists (initially Missed until correlated against imported telemetry)
+	var existingCount int64
+	db.Model(&models.DetectionResult{}).Where("simulation_id = ?", sim.ID).Count(&existingCount)
+	if existingCount == 0 {
+		dr := models.DetectionResult{
+			SimulationID:        sim.ID,
+			TestID:              sim.TestID,
+			ScenarioName:        sim.Name,
+			ExpectedEventType:   scenario.EventType,
+			Detected:            false,
+			Status:              "Missed",
+			SimulationTimestamp: now,
+			Notes:               "Awaiting matching imported SIEM/EDR telemetry event with test_id " + sim.TestID,
+		}
+		if err := db.Create(&dr).Error; err != nil {
+			return nil, err
+		}
+	}
+
+	return event, nil
+}

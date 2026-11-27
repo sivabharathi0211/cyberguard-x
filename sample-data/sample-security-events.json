@@ -1,0 +1,12 @@
+{
+  "events": [
+    {
+      "test_id": "SIM-2026-PROC-1003",
+      "event_type": "EDR_SUSPICIOUS_PROCESS_ALERT",
+      "severity": "High",
+      "asset": "172.16.40.14",
+      "message": "EDR rule PROC-09 matched synthetic suspicious process validation marker SIM-2026-PROC-1003.",
+      "timestamp": "2026-11-27T09:30:00Z"
+    }
+  ]
+}

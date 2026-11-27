@@ -1,0 +1,37 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cyberguard-x-backend
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      APP_ENV: "production"
+      DB_PATH: "/app/data/cyberguard.db"
+      JWT_SECRET: "${JWT_SECRET:-cyberguard-x-docker-change-me-in-prod}"
+      JWT_EXPIRY_HOURS: "24"
+      ALLOWED_ORIGINS: "http://localhost,http://localhost:3000,http://localhost:5173"
+      UPLOAD_DIR: "/app/uploads"
+      MAX_UPLOAD_MB: "10"
+      NMAP_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - cgx_data:/app/data
+      - cgx_uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: cyberguard-x-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  cgx_data:
+  cgx_uploads:
